@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fliperama da Revisão - Informática Básica SENAI SIG / Correios</title>
+<meta name="description" content="Jogo de revisão de Informática Básica: seis fases com vidas, combo e estrelas sobre computador, mouse, teclado, acentos, atalhos, Windows, arquivos, internet, e-mail e Word.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2310193A'/%3E%3Cpath d='M3 6h2v2h2V6h2v2h2V6h2v6H3z' fill='%23FFB020'/%3E%3C/svg%3E">
+<style>
+/* IDEIA: um fliperama de bairro. Tela escura, letreiro pixelado, fichas, vidas em coração, combo que acende.
+   Cores: azul-noite, ciano SENAI, laranja ficha, amarelo de placar. */
+:root{--noite:#0D1430;--painel:#16214A;--borda:#2A3A78;--texto:#EAF0FF;--suave:#A9B6DD;--ci:#2FC4F2;--la:#FF6B2C;--am:#FFC53D;--vd:#3BE08B;--vm:#FF4D6D;--pix:"Press Start 2P",monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#1C2A63 0%,var(--noite) 60%);color:var(--texto);font:17px/1.5 Rubik,"Segoe UI",sans-serif}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--am);outline-offset:3px}
+.pix{font-family:var(--pix);letter-spacing:.02em}
+header{display:flex;align-items:center;gap:16px;padding:12px 22px;border-bottom:3px solid var(--borda);background:rgba(13,20,48,.85);position:sticky;top:0;z-index:5}
+header img{height:24px}
+header .nome{font:10px var(--pix);color:var(--suave)}
+.placar{margin-left:auto;display:flex;gap:18px;align-items:center;font:12px var(--pix)}
+.placar span{color:var(--am)}
+.vidas{color:var(--vm);font-size:16px;letter-spacing:2px}
+.som{background:transparent;border:2px solid var(--borda);border-radius:6px;color:var(--suave);font:9px var(--pix);padding:6px 8px}
+main{max-width:1000px;margin:0 auto;padding:24px 20px 60px}
+.letreiro{text-align:center;margin:20px 0 6px;font:clamp(22px,4.4vw,40px)/1.3 var(--pix);color:var(--am);text-shadow:0 0 12px rgba(255,197,61,.6),4px 4px 0 #8A3B00}
+.sub{text-align:center;color:var(--suave);margin:0 0 26px}
+/* mapa */
+.mapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.maq{background:var(--painel);border:3px solid var(--borda);border-radius:14px;padding:18px;text-align:left;position:relative;transition:transform .12s,border-color .12s}
+.maq:hover:not(:disabled){transform:translateY(-4px);border-color:var(--ci)}
+.maq:disabled{opacity:.45;cursor:not-allowed}
+.maq .n{font:11px var(--pix);color:var(--ci)}
+.maq h3{margin:8px 0 4px;font-size:22px}
+.maq p{margin:0;color:var(--suave);font-size:15px}
+.maq .est{margin-top:10px;font-size:22px;letter-spacing:3px;color:#3A4A86}
+.maq .est b{color:var(--am)}
+.maq .trava{position:absolute;right:14px;top:14px;font:9px var(--pix);color:var(--suave)}
+/* jogo */
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.hud .fase{font:12px var(--pix);color:var(--ci)}
+.barra{flex:1;min-width:160px;height:14px;background:#0A1028;border:2px solid var(--borda);border-radius:4px;overflow:hidden}
+.barra i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--vd) 0 10px,#2BB874 10px 20px);transition:width .3s}
+.combo{font:12px var(--pix);color:var(--la);min-width:110px;text-align:right}
+.combo.on{animation:pisca .5s}
+@keyframes pisca{50%{transform:scale(1.3);color:var(--am)}}
+.tela{background:var(--painel);border:3px solid var(--borda);border-radius:16px;padding:28px;min-height:360px;position:relative}
+.perg{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.25;margin:0 0 20px;text-align:center}
+.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.op{background:#0F1838;border:3px solid var(--borda);border-radius:12px;padding:16px 18px;font-size:19px;font-weight:700;text-align:left;display:flex;gap:12px;align-items:center;transition:transform .1s}
+.op:hover:not(:disabled){border-color:var(--ci);transform:translateY(-2px)}
+.op .k{font:11px var(--pix);color:var(--noite);background:var(--ci);border-radius:4px;padding:6px 7px;flex:none}
+.op.certa{border-color:var(--vd);background:#103D2C}.op.errada{border-color:var(--vm);background:#3D1020;animation:treme .3s}
+@keyframes treme{25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+.vf{display:flex;gap:16px;justify-content:center}
+.vf .op{flex:1;max-width:260px;justify-content:center;font-size:24px}
+.grande{font:clamp(22px,4vw,38px)/1.3 var(--pix);text-align:center;color:var(--am);margin:20px 0}
+.dica{text-align:center;color:var(--suave)}
+.tecla{display:inline-block;font:12px var(--pix);background:#0F1838;border:2px solid var(--borda);border-bottom-width:5px;border-radius:6px;padding:8px 10px;margin:0 3px}
+.entrada{display:block;margin:0 auto;width:min(420px,100%);background:#0A1028;border:3px solid var(--borda);border-radius:10px;padding:14px 16px;color:var(--texto);font:700 26px Rubik,sans-serif;text-align:center}
+.caixas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.feed{text-align:center;font-weight:800;min-height:28px;margin-top:16px;font-size:18px}
+.feed.ok{color:var(--vd)}.feed.err{color:var(--vm)}
+.pts{position:fixed;font:14px var(--pix);color:var(--am);pointer-events:none;z-index:20;animation:sobe 1s forwards}
+@keyframes sobe{to{transform:translateY(-70px);opacity:0}}
+.faisca{position:fixed;width:8px;height:8px;pointer-events:none;z-index:19;animation:voa .7s forwards}
+@keyframes voa{to{transform:translate(var(--x),var(--y));opacity:0}}
+.fim{text-align:center}
+.fim .est{font-size:60px;letter-spacing:10px;color:#3A4A86;margin:10px 0}.fim .est b{color:var(--am)}
+.fim .bt{display:inline-block;margin:6px;border:3px solid var(--borda);background:#0F1838;border-radius:10px;padding:12px 20px;font:11px var(--pix)}
+.fim .bt.p{background:var(--la);border-color:var(--la);color:#fff}
+.inicio{max-width:460px;margin:30px auto;text-align:center}
+.inicio input{margin:16px auto}
+.inicio .bt{border:0;background:var(--la);color:#fff;border-radius:10px;padding:14px 22px;font:12px var(--pix);box-shadow:0 5px 0 #A33D0E}
+.inicio .bt:disabled{opacity:.5}
+.inicio .bt:active{transform:translateY(4px);box-shadow:0 1px 0 #A33D0E}
+.total{text-align:center;margin-top:24px;font:12px var(--pix);color:var(--suave)}
+.total b{color:var(--am)}
+.zerar{background:transparent;border:0;color:var(--suave);text-decoration:underline;font-size:13px;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><img src="assets/senai-branco.png" alt="SENAI"><span class="nome" id="jog"></span><div class="placar"><span class="vidas" id="vidas" aria-label="Vidas"></span><div>PONTOS <span id="pts">0</span></div><button class="som" id="bsom">SOM ON</button></div></header>
+<main id="app"></main>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+let G={};try{G=JSON.parse(localStorage.getItem('fliperama')||'{}')}catch(e){}
+const salva=()=>{try{localStorage.setItem('fliperama',JSON.stringify(G))}catch(e){}};
+G.est=G.est||{};G.rec=G.rec||{};
+let actx=null;const som=(f,tipo='square')=>{if(G.mudo)return;try{actx=actx||new AudioContext();f.forEach((h,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type=tipo;o.frequency.value=h;const t=actx.currentTime+i*.07;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.16)})}catch(e){}};
+const CORES=['#FFC53D','#2FC4F2','#FF6B2C','#3BE08B','#FF4D6D'];
+function festa(el,pts){const r=(el||document.body).getBoundingClientRect();const x=r.left+r.width/2,y=r.top+Math.min(r.height/2,40);for(let i=0;i<14;i++){const f=document.createElement('i');f.className='faisca';f.style.left=x+'px';f.style.top=y+'px';f.style.background=CORES[i%5];const a=Math.random()*6.28,d=50+Math.random()*90;f.style.setProperty('--x',Math.cos(a)*d+'px');f.style.setProperty('--y',Math.sin(a)*d+'px');document.body.appendChild(f);setTimeout(()=>f.remove(),750)}
+ if(pts){const p=document.createElement('div');p.className='pts';p.textContent='+'+pts;p.style.left=x+'px';p.style.top=(y-10)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}}
+$('#bsom').onclick=()=>{G.mudo=!G.mudo;salva();$('#bsom').textContent=G.mudo?'SOM OFF':'SOM ON'};$('#bsom').textContent=G.mudo?'SOM OFF':'SOM ON';
+
+// ---------- banco de perguntas ----------
+const RAPIDO=[
+ ['O que é hardware?','A parte física, que dá para tocar',['Os programas','A internet','A senha do Wi-Fi']],
+ ['Qual destas peças é de SAÍDA?','Impressora',['Teclado','Mouse','Microfone']],
+ ['Jeito certo de desligar o computador:','Iniciar › Ligar/Desligar › Desligar',['Tirar da tomada','Desligar o monitor','Fechar o navegador']],
+ ['Para ABRIR uma pasta, eu dou…','Dois cliques',['Um clique','Clique com o botão direito','Rodinha']],
+ ['O botão direito do mouse serve para…','Abrir o menu de opções',['Apagar o arquivo','Ligar o computador','Fechar o Windows']],
+ ['A tecla que apaga à ESQUERDA do cursor é…','Backspace',['Delete','Esc','Tab']],
+ ['A tecla que liga o MODO MAIÚSCULO é…','Caps Lock',['Shift','Num Lock','Alt']],
+ ['F1 a F12 ficam na região das…','Teclas de função',['Setas','Letras','Teclado numérico']],
+ ['O @ sai com…','Shift + 2',['Shift + 3','Ctrl + 2','Alt + A']],
+ ['Para escrever “ã” eu aperto…','~ e depois a',['Shift e depois a','´ e depois a','Ctrl + A']],
+ ['Para trocar de programa pelo teclado:','Alt + Tab',['Ctrl + Tab','Shift + Tab','Windows + Tab + Enter']],
+ ['Windows + D faz o quê?','Mostra a Área de Trabalho',['Desliga o PC','Abre o Word','Duplica a janela']],
+ ['Tracinho embaixo do ícone na barra de tarefas quer dizer…','O programa está aberto',['O programa travou','Falta atualizar','Está na Lixeira']],
+ ['Em curriculo.docx, a extensão é…','.docx',['curriculo','.curriculo','doc']],
+ ['Arquivo baixado da internet vai para…','Downloads',['Documentos','Lixeira','Imagens']],
+ ['Renomear um arquivo selecionado:','F2',['F5','Ctrl + R','Delete']],
+ ['Apaguei sem querer. Onde procuro?','Na Lixeira',['Em Downloads','No Word','Não tem volta']],
+ ['O cadeado e o https no endereço indicam…','Conexão protegida',['Site do governo','Site gratuito','Site lento']],
+ ['No e-mail, “Cc” é…','Cópia para quem só precisa saber',['Cópia escondida','Assunto','Anexo']],
+ ['Mandar para vários sem que um veja o e-mail do outro:','Cco',['Cc','Para','Encaminhar']],
+ ['Banco pede sua senha por e-mail. Você…','Não responde e avisa o supervisor',['Responde rápido','Clica no link','Manda para os amigos']],
+ ['No Word em português, negrito é…','Ctrl + N',['Ctrl + B','Ctrl + G','Ctrl + E']],
+ ['No Word, para formatar um texto, primeiro eu…','Seleciono o texto',['Salvo o arquivo','Fecho o Word','Aperto Enter']],
+ ['Centralizar no Word:','Ctrl + E',['Ctrl + C','Ctrl + J','Ctrl + T']]];
+const VF=[
+ ['O mouse é um dispositivo de entrada.',true],['Software é a parte que dá para tocar.',false],['Um clique só já abre a pasta no Windows.',false],
+ ['Shift segurado faz UMA letra maiúscula.',true],['Ctrl + Z desfaz a última ação.',true],['Minimizar fecha o programa e perde o que não foi salvo.',false],
+ ['Mudar a extensão de foto.jpg para foto.txt pode estragar o arquivo.',true],['O Cco mostra o e-mail de todo mundo para todos.',false],
+ ['Arquivo .exe que chega por mensagem estranha é perigoso.',true],['No Word em português, Ctrl + B salva o documento.',true],
+ ['Para o Windows, “Relatório:Final?.txt” é um nome válido.',false],['O assunto do e-mail deve dizer do que se trata.',true]];
+const ATALHO=[['Copiar','c'],['Colar','v'],['Recortar','x'],['Desfazer','z'],['Selecionar tudo','a'],['Localizar na página','f'],['Imprimir','p'],['Salvar (no navegador e no Windows)','s']];
+const TIPOS=[['ata.docx','Word'],['escala.xlsx','Excel'],['manual.pdf','PDF'],['recado.txt','Bloco de Notas'],['selfie.jpg','Imagem'],['print.png','Imagem'],['hino.mp3','Música'],['aula.mp4','Vídeo'],['instalar.exe','Programa'],['fotos.zip','Compactado'],['curriculo.pdf','PDF'],['notas.xlsx','Excel']];
+const ACENTO=[['reuniao','reunião'],['manha','manhã'],['voce','você'],['tambem','também'],['relatorio','relatório'],['informacao','informação'],['servico','serviço'],['estagio','estágio'],['numero','número'],['ultima','última'],['ate amanha','até amanhã'],['endereco','endereço']];
+
+// ---------- fases ----------
+const FASES=[
+ {id:'rapido',t:'Pergunta relâmpago',p:'Computador, mouse, teclado, Windows, arquivos, internet, e-mail e Word. Escolha a certa.',n:10},
+ {id:'vf',t:'Verdade ou mentira',p:'Leia a frase e decida. Rápido e sem medo!',n:10},
+ {id:'atalho',t:'Aperta o atalho',p:'Aparece a ação, você aperta o atalho DE VERDADE no teclado.',n:8},
+ {id:'tipo',t:'Que arquivo é esse?',p:'Olhe a extensão e diga o tipo do arquivo.',n:10},
+ {id:'acento',t:'Acentua aí',p:'A palavra veio sem acento. Digite certinho, com til, agudo, circunflexo e cedilha.',n:8},
+ {id:'chefao',t:'Chefão final',p:'Mistura de tudo, com só 2 vidas. Libera depois de 3 fases com estrela.',n:12,chefe:true}];
+let J=null;
+function placar(){$('#pts').textContent=G.total||0;$('#vidas').textContent=J?'♥'.repeat(J.vidas)+'♡'.repeat(Math.max(0,J.max-J.vidas)):'';$('#jog').textContent=G.nome?('JOGADOR: '+G.nome.toUpperCase()):''}
+function mapa(){J=null;placar();const ok=FASES.filter(f=>!f.chefe&&(G.est[f.id]||0)>0).length;
+ $('#app').innerHTML=`<h1 class="letreiro">FLIPERAMA DA REVISÃO</h1><p class="sub">Escolha uma máquina. Cada fase dá até 3 estrelas. Erre pouco e faça combo!</p><div class="mapa">${FASES.map((f,i)=>{const tr=f.chefe&&ok<3;const e=G.est[f.id]||0;return `<button class="maq" data-i="${i}" ${tr?'disabled':''}>${tr?'<span class="trava">TRAVADO</span>':''}<span class="n">FASE ${i+1}</span><h3>${f.t}</h3><p>${f.p}</p><div class="est">${'<b>★</b>'.repeat(e)}${'★'.repeat(3-e)}${G.rec[f.id]?` <span style="font-size:13px;color:var(--suave);letter-spacing:0">recorde ${G.rec[f.id]}</span>`:''}</div></button>`}).join('')}</div>
+ <p class="total">ESTRELAS <b>${Object.values(G.est).reduce((a,b)=>a+b,0)}</b> DE ${FASES.length*3}</p><p style="text-align:center"><button class="zerar" id="zr">Zerar meu jogo neste computador</button></p>`;
+ $$('.maq').forEach(b=>b.onclick=()=>{som([440,660]);joga(FASES[+b.dataset.i])});$('#zr').onclick=()=>{if(confirm('Apagar seu nome, estrelas e pontos deste computador?')){localStorage.removeItem('fliperama');location.reload()}}}
+function joga(f){const max=f.chefe?2:3;J={f,i:0,vidas:max,max,pts:0,combo:0,erros:0,lista:[]};
+ if(f.id==='rapido')J.lista=mix(RAPIDO).slice(0,f.n).map(q=>({tipo:'op',q}));
+ if(f.id==='vf')J.lista=mix(VF).slice(0,f.n).map(q=>({tipo:'vf',q}));
+ if(f.id==='atalho')J.lista=mix(ATALHO).slice(0,f.n).map(q=>({tipo:'at',q}));
+ if(f.id==='tipo')J.lista=mix(TIPOS).slice(0,f.n).map(q=>({tipo:'ti',q}));
+ if(f.id==='acento')J.lista=mix(ACENTO).slice(0,f.n).map(q=>({tipo:'ac',q}));
+ if(f.id==='chefao')J.lista=mix([...mix(RAPIDO).slice(0,4).map(q=>({tipo:'op',q})),...mix(VF).slice(0,2).map(q=>({tipo:'vf',q})),...mix(ATALHO).slice(0,2).map(q=>({tipo:'at',q})),...mix(TIPOS).slice(0,2).map(q=>({tipo:'ti',q})),...mix(ACENTO).slice(0,2).map(q=>({tipo:'ac',q}))]);
+ rodada()}
+function hud(){return `<div class="hud"><span class="fase">FASE ${FASES.indexOf(J.f)+1}: ${esc(J.f.t.toUpperCase())}</span><div class="barra"><i style="width:${J.i/J.lista.length*100}%"></i></div><span class="combo" id="cb">${J.combo>1?'COMBO x'+J.combo:''}</span></div>`}
+function acertou(el){J.combo++;const p=10*Math.min(J.combo,5);J.pts+=p;G.total=(G.total||0)+p;salva();festa(el,p);som(J.combo>=3?[660,880,1100]:[660,880]);placar();$('#feed').className='feed ok';$('#feed').textContent=J.combo>=3?'COMBO! Continue assim!':'Certo!';const c=$('#cb');if(c){c.textContent=J.combo>1?'COMBO x'+J.combo:'';c.classList.remove('on');void c.offsetWidth;c.classList.add('on')}
+ J.i++;setTimeout(()=>J.i>=J.lista.length?fim(true):rodada(),900)}
+function errou(el,explica){J.combo=0;J.erros++;J.vidas--;som([200,140],'sawtooth');placar();$('#feed').className='feed err';$('#feed').textContent=explica;if(el)el.classList.add('errada');
+ if(J.vidas<=0){setTimeout(()=>fim(false),1400);return}J.i++;setTimeout(()=>J.i>=J.lista.length?fim(true):rodada(),1600)}
+function rodada(){placar();const r=J.lista[J.i];let corpo='';
+ if(r.tipo==='op'){const [p,c,e]=r.q;const o=mix([c,...e]);corpo=`<p class="perg">${esc(p)}</p><div class="ops">${o.map((x,i)=>`<button class="op" data-v="${esc(x)}"><span class="k">${'ABCD'[i]}</span>${esc(x)}</button>`).join('')}</div>`}
+ if(r.tipo==='vf'){corpo=`<p class="perg">${esc(r.q[0])}</p><div class="vf"><button class="op" data-v="1">VERDADE</button><button class="op" data-v="0">MENTIRA</button></div><p class="dica">Também vale apertar <span class="tecla">V</span> ou <span class="tecla">M</span></p>`}
+ if(r.tipo==='at'){corpo=`<p class="perg">Aperte o atalho para:</p><div class="grande">${esc(r.q[0].toUpperCase())}</div><p class="dica">Segure <span class="tecla">CTRL</span> e aperte a letra certa.</p>`}
+ if(r.tipo==='ti'){const certo=r.q[1];const outros=mix([...new Set(TIPOS.map(t=>t[1]).filter(t=>t!==certo))]).slice(0,3);corpo=`<p class="perg">Que tipo de arquivo é este?</p><div class="grande" style="color:var(--ci)">${esc(r.q[0])}</div><div class="ops">${mix([certo,...outros]).map((x,i)=>`<button class="op" data-v="${esc(x)}"><span class="k">${'ABCD'[i]}</span>${esc(x)}</button>`).join('')}</div>`}
+ if(r.tipo==='ac'){corpo=`<p class="perg">Escreva com acento:</p><div class="grande" style="color:var(--suave)">${esc(r.q[0])}</div><input class="entrada" id="ac" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Palavra com acento"><p class="dica">Aperte <span class="tecla">ENTER</span> para conferir.</p>`}
+ $('#app').innerHTML=hud()+`<div class="tela">${corpo}<div class="feed" id="feed"></div></div><p style="text-align:center"><button class="zerar" id="sai">Voltar ao fliperama</button></p>`;
+ $('#sai').onclick=()=>{limpa();mapa()};
+ let fe=false;const uma=fn=>(...a)=>{if(fe)return;fe=true;$$('.op').forEach(b=>b.disabled=true);fn(...a)};
+ if(r.tipo==='op'||r.tipo==='ti'){const c=r.tipo==='op'?r.q[1]:r.q[1];$$('.op').forEach(b=>b.onclick=uma(()=>{if(b.dataset.v===c){b.classList.add('certa');acertou(b)}else{$$('.op').forEach(x=>{if(x.dataset.v===c)x.classList.add('certa')});errou(b,'Era: '+c)}}));
+  tecla=e=>{const k='abcd'.indexOf(e.key.toLowerCase());if(k>=0&&$$('.op')[k])$$('.op')[k].click()}}
+ if(r.tipo==='vf'){const v=r.q[1];$$('.op').forEach(b=>b.onclick=uma(()=>{if((b.dataset.v==='1')===v){b.classList.add('certa');acertou(b)}else errou(b,v?'Era VERDADE.':'Era MENTIRA.')}));tecla=e=>{const k=e.key.toLowerCase();if(k==='v')$$('.op')[0].click();if(k==='m')$$('.op')[1].click()}}
+ if(r.tipo==='at'){tecla=uma0(e=>{if(!(e.ctrlKey||e.metaKey))return false;const k=e.key.toLowerCase();if(['control','shift','alt','meta'].includes(k))return false;e.preventDefault();if(k===r.q[1])acertou($('.grande'));else errou(null,'Era CTRL + '+r.q[1].toUpperCase()+'.');return true})}
+ if(r.tipo==='ac'){const i=$('#ac');i.focus();tecla=null;i.onkeydown=e=>{if(e.key!=='Enter'||fe)return;fe=true;i.disabled=true;if(i.value.trim().toLowerCase()===r.q[1])acertou(i);else errou(i,'O certo é: '+r.q[1])}}}
+let tecla=null;function limpa(){tecla=null}
+function uma0(fn){let usado=false;return e=>{if(usado)return;if(fn(e)===true)usado=true}}
+addEventListener('keydown',e=>{if(!J||!tecla||e.repeat)return;if(J.lista[J.i]&&J.lista[J.i].tipo==='at'&&(e.ctrlKey||e.metaKey))e.preventDefault();tecla(e)},true);
+function fim(venceu){limpa();const f=J.f;const tot=J.lista.length;const e=!venceu?0:J.erros===0?3:J.erros<=2?2:1;
+ if(e>(G.est[f.id]||0))G.est[f.id]=e;if(J.pts>(G.rec[f.id]||0))G.rec[f.id]=J.pts;salva();som(venceu?[523,659,784,1047]:[300,250,200],venceu?'square':'triangle');
+ $('#app').innerHTML=`<div class="tela fim"><div class="letreiro" style="margin-top:0">${venceu?'FASE COMPLETA!':'GAME OVER'}</div><div class="est">${'<b>★</b>'.repeat(e)}${'★'.repeat(3-e)}</div>
+ <p style="font-size:20px">${venceu?`Você fez <b>${J.pts}</b> pontos com ${J.erros} erro${J.erros===1?'':'s'}.`:`Acabaram as vidas na pergunta ${Math.min(J.i,tot)} de ${tot}. Tente de novo: as perguntas mudam!`}</p>
+ <button class="bt p" id="dn">JOGAR DE NOVO</button><button class="bt" id="mp">VOLTAR AO FLIPERAMA</button></div>`;
+ if(venceu)for(let k=0;k<4;k++)setTimeout(()=>festa($('.est')),k*200);
+ $('#dn').onclick=()=>joga(f);$('#mp').onclick=mapa}
+function inicio(){$('#app').innerHTML=`<div class="inicio"><h1 class="letreiro">FLIPERAMA DA REVISÃO</h1><p class="sub" style="margin-bottom:6px">Tudo o que vimos no curso, em 6 máquinas de jogo.</p><input class="entrada" id="nm" maxlength="16" placeholder="Seu apelido" autocomplete="off" aria-label="Seu apelido"><button class="bt" id="go" disabled>INSERIR FICHA</button><p class="dica" style="font-size:13px;margin-top:16px">O apelido e as estrelas ficam só neste computador.</p></div>`;
+ $('#nm').oninput=()=>$('#go').disabled=$('#nm').value.trim().length<2;$('#nm').onkeydown=e=>{if(e.key==='Enter'&&!$('#go').disabled)$('#go').click()};
+ $('#go').onclick=()=>{G.nome=$('#nm').value.trim();salva();som([523,784,1047]);mapa()};$('#nm').focus()}
+G.nome?mapa():inicio();
+}
+</script>
+</body>
+</html>
